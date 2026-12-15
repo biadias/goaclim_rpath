@@ -1,0 +1,276 @@
+Parm,value,HCR,sub,HCR_sub
+alpha_ABC,0.05,1,a,HCR1a: Status Quo
+alpha2_ABC,0.05,1,a,HCR1a: Status Quo
+alpha_OFL,0,1,a,HCR1a: Status Quo
+log_gamma,0.5,1,a,HCR1a: Status Quo
+omega1,0,1,a,HCR1a: Status Quo
+omega2,0,1,a,HCR1a: Status Quo
+omega3,0,1,a,HCR1a: Status Quo
+log_theta,0,1,a,HCR1a: Status Quo
+minBlimMult,0,1,a,HCR1a: Status Quo
+Btarget,0.4,1,a,HCR1a: Status Quo
+hcr_cov,6,1,a,HCR1a: Status Quo
+alpha_ABC,0.05,1,b,HCR1b: Status Quo + SSL
+alpha2_ABC,0.05,1,b,HCR1b: Status Quo + SSL
+alpha_OFL,0,1,b,HCR1b: Status Quo + SSL
+log_gamma,0.5,1,b,HCR1b: Status Quo + SSL
+omega1,0,1,b,HCR1b: Status Quo + SSL
+omega2,0,1,b,HCR1b: Status Quo + SSL
+omega3,0,1,b,HCR1b: Status Quo + SSL
+log_theta,0,1,b,HCR1b: Status Quo + SSL
+minBlimMult,0.2,1,b,HCR1b: Status Quo + SSL
+Btarget,0.4,1,b,HCR1b: Status Quo + SSL
+hcr_cov,6,1,b,HCR1b: Status Quo + SSL
+alpha_ABC,0.05,2,a,HCR2a: decline
+alpha2_ABC,0.05,2,a,HCR2a: decline
+alpha_OFL,0,2,a,HCR2a: decline
+log_gamma,0.5,2,a,HCR2a: decline
+omega1,0,2,a,HCR2a: decline
+omega2,0,2,a,HCR2a: decline
+omega3,0,2,a,HCR2a: decline
+log_theta,0,2,a,HCR2a: decline
+minBlimMult,0.25,2,a,HCR2a: decline
+Btarget,0.4,2,a,HCR2a: decline
+hcr_cov,6,2,a,HCR2a: decline
+alpha_ABC,0.3,2,b,HCR2b: lagged recovery
+alpha2_ABC,0.3,2,b,HCR2b: lagged recovery
+alpha_OFL,0,2,b,HCR2b: lagged recovery
+log_gamma,0.5,2,b,HCR2b: lagged recovery
+omega1,0,2,b,HCR2b: lagged recovery
+omega2,0,2,b,HCR2b: lagged recovery
+omega3,0,2,b,HCR2b: lagged recovery
+log_theta,0,2,b,HCR2b: lagged recovery
+minBlimMult,0.25,2,b,HCR2b: lagged recovery
+Btarget,0.4,2,b,HCR2b: lagged recovery
+hcr_cov,6,2,b,HCR2b: lagged recovery
+alpha_ABC,0.05,3,a,HCR3a: B50
+alpha2_ABC,0.05,3,a,HCR3a: B50
+alpha_OFL,0,3,a,HCR3a: B50
+log_gamma,0.5,3,a,HCR3a: B50
+omega1,0,3,a,HCR3a: B50
+omega2,0,3,a,HCR3a: B50
+omega3,0,3,a,HCR3a: B50
+log_theta,0,3,a,HCR3a: B50
+minBlimMult,0,3,a,HCR3a: B50
+Btarget,0.5,3,a,HCR3a: B50
+hcr_cov,6,3,a,HCR3a: B50
+alpha_ABC,0.05,3,b,HCR3b: B50 + SSL
+alpha2_ABC,0.05,3,b,HCR3b: B50 + SSL
+alpha_OFL,0,3,b,HCR3b: B50 + SSL
+log_gamma,0.5,3,b,HCR3b: B50 + SSL
+omega1,0,3,b,HCR3b: B50 + SSL
+omega2,0,3,b,HCR3b: B50 + SSL
+omega3,0,3,b,HCR3b: B50 + SSL
+log_theta,0,3,b,HCR3b: B50 + SSL
+minBlimMult,0.2,3,b,HCR3b: B50 + SSL
+Btarget,0.5,3,b,HCR3b: B50 + SSL
+hcr_cov,6,3,b,HCR3b: B50 + SSL
+alpha_ABC,0.2,4,a,HCR4a: small MHW
+alpha2_ABC,0.05,4,a,HCR4a: small MHW
+alpha_OFL,0,4,a,HCR4a: small MHW
+log_gamma,0.5,4,a,HCR4a: small MHW
+omega1,0,4,a,HCR4a: small MHW
+omega2,0,4,a,HCR4a: small MHW
+omega3,0,4,a,HCR4a: small MHW
+log_theta,0,4,a,HCR4a: small MHW
+minBlimMult,0,4,a,HCR4a: small MHW
+Btarget,0.4,4,a,HCR4a: small MHW
+hcr_cov,6,4,a,HCR4a: small MHW
+alpha_ABC,0.2,4,b,HCR4b: small MHW + SSL
+alpha2_ABC,0.05,4,b,HCR4b: small MHW + SSL
+alpha_OFL,0,4,b,HCR4b: small MHW + SSL
+log_gamma,0.5,4,b,HCR4b: small MHW + SSL
+omega1,0,4,b,HCR4b: small MHW + SSL
+omega2,0,4,b,HCR4b: small MHW + SSL
+omega3,0,4,b,HCR4b: small MHW + SSL
+log_theta,0,4,b,HCR4b: small MHW + SSL
+minBlimMult,0.2,4,b,HCR4b: small MHW + SSL
+Btarget,0.4,4,b,HCR4b: small MHW + SSL
+hcr_cov,6,4,b,HCR4b: small MHW + SSL
+alpha_ABC,0.4,4,c,HCR4c: large MHW
+alpha2_ABC,0.05,4,c,HCR4c: large MHW
+alpha_OFL,0,4,c,HCR4c: large MHW
+log_gamma,0.5,4,c,HCR4c: large MHW
+omega1,0,4,c,HCR4c: large MHW
+omega2,0,4,c,HCR4c: large MHW
+omega3,0,4,c,HCR4c: large MHW
+log_theta,0,4,c,HCR4c: large MHW
+minBlimMult,0,4,c,HCR4c: large MHW
+Btarget,0.4,4,c,HCR4c: large MHW
+hcr_cov,6,4,c,HCR4c: large MHW
+alpha_ABC,0.4,4,d,HCR4d: large MHW + SSL
+alpha2_ABC,0.05,4,d,HCR4d: large MHW + SSL
+alpha_OFL,0,4,d,HCR4d: large MHW + SSL
+log_gamma,0.5,4,d,HCR4d: large MHW + SSL
+omega1,0,4,d,HCR4d: large MHW + SSL
+omega2,0,4,d,HCR4d: large MHW + SSL
+omega3,0,4,d,HCR4d: large MHW + SSL
+log_theta,0,4,d,HCR4d: large MHW + SSL
+minBlimMult,0.2,4,d,HCR4d: large MHW + SSL
+Btarget,0.4,4,d,HCR4d: large MHW + SSL
+hcr_cov,6,4,d,HCR4d: large MHW + SSL
+alpha_ABC,0.05,5,a,HCR5a: low sensitivity
+alpha2_ABC,0.05,5,a,HCR5a: low sensitivity
+alpha_OFL,0,5,a,HCR5a: low sensitivity
+log_gamma,-2.30259,5,a,HCR5a: low sensitivity
+omega1,0,5,a,HCR5a: low sensitivity
+omega2,0,5,a,HCR5a: low sensitivity
+omega3,0,5,a,HCR5a: low sensitivity
+log_theta,0,5,a,HCR5a: low sensitivity
+minBlimMult,0,5,a,HCR5a: low sensitivity
+Btarget,0.4,5,a,HCR5a: low sensitivity
+hcr_cov,6,5,a,HCR5a: low sensitivity
+alpha_ABC,0.05,5,b,HCR5b: low sensitivity + SSL
+alpha2_ABC,0.05,5,b,HCR5b: low sensitivity + SSL
+alpha_OFL,0,5,b,HCR5b: low sensitivity + SSL
+log_gamma,-2.30259,5,b,HCR5b: low sensitivity + SSL
+omega1,0,5,b,HCR5b: low sensitivity + SSL
+omega2,0,5,b,HCR5b: low sensitivity + SSL
+omega3,0,5,b,HCR5b: low sensitivity + SSL
+log_theta,0,5,b,HCR5b: low sensitivity + SSL
+minBlimMult,0.2,5,b,HCR5b: low sensitivity + SSL
+Btarget,0.4,5,b,HCR5b: low sensitivity + SSL
+hcr_cov,6,5,b,HCR5b: low sensitivity + SSL
+alpha_ABC,0.05,5,c,HCR5c: high sensitivity
+alpha2_ABC,0.05,5,c,HCR5c: high sensitivity
+alpha_OFL,0,5,c,HCR5c: high sensitivity
+log_gamma,-1.60944,5,c,HCR5c: high sensitivity
+omega1,0,5,c,HCR5c: high sensitivity
+omega2,0,5,c,HCR5c: high sensitivity
+omega3,0,5,c,HCR5c: high sensitivity
+log_theta,0,5,c,HCR5c: high sensitivity
+minBlimMult,0,5,c,HCR5c: high sensitivity
+Btarget,0.4,5,c,HCR5c: high sensitivity
+hcr_cov,6,5,c,HCR5c: high sensitivity
+alpha_ABC,0.05,5,d,HCR5d: high sensitivity + SSL
+alpha2_ABC,0.05,5,d,HCR5d: high sensitivity + SSL
+alpha_OFL,0,5,d,HCR5d: high sensitivity + SSL
+log_gamma,-1.60944,5,d,HCR5d: high sensitivity + SSL
+omega1,0,5,d,HCR5d: high sensitivity + SSL
+omega2,0,5,d,HCR5d: high sensitivity + SSL
+omega3,0,5,d,HCR5d: high sensitivity + SSL
+log_theta,0,5,d,HCR5d: high sensitivity + SSL
+minBlimMult,0.2,5,d,HCR5d: high sensitivity + SSL
+Btarget,0.4,5,d,HCR5d: high sensitivity + SSL
+hcr_cov,6,5,d,HCR5d: high sensitivity + SSL
+alpha_ABC,0.05,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+alpha2_ABC,0.05,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+alpha_OFL,0,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+log_gamma,-1000000000,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+omega1,0,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+omega2,0,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+omega3,0,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+log_theta,0,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+minBlimMult,0.2,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+Btarget,0.4,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+hcr_cov,6,6,a,"HCR6a: no MHW, no sensitivity + SSL"
+alpha_ABC,0.2,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+alpha2_ABC,0.05,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+alpha_OFL,0,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+log_gamma,-2.30259,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+omega1,0,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+omega2,0,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+omega3,0,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+log_theta,0,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+minBlimMult,0.2,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+Btarget,0.4,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+hcr_cov,6,6,b,"HCR6b: small MHW, low sensitivity + SSL"
+alpha_ABC,0.4,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+alpha2_ABC,0.05,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+alpha_OFL,0,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+log_gamma,-1.60944,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+omega1,0,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+omega2,0,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+omega3,0,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+log_theta,0,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+minBlimMult,0.2,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+Btarget,0.4,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+hcr_cov,6,6,c,"HCR6c: large MHW, high sensitivity + SSL"
+alpha_ABC,0.05,7,a,HCR7a: max productivity (SQ)
+alpha2_ABC,0.05,7,a,HCR7a: max productivity (SQ)
+alpha_OFL,0,7,a,HCR7a: max productivity (SQ)
+log_gamma,0.5,7,a,HCR7a: max productivity (SQ)
+omega1,0,7,a,HCR7a: max productivity (SQ)
+omega2,0,7,a,HCR7a: max productivity (SQ)
+omega3,0,7,a,HCR7a: max productivity (SQ)
+log_theta,0,7,a,HCR7a: max productivity (SQ)
+minBlimMult,0.2,7,a,HCR7a: max productivity (SQ)
+Btarget,0.4,7,a,HCR7a: max productivity (SQ)
+hcr_cov,6,7,a,HCR7a: max productivity (SQ)
+alpha_ABC,0.05,7,b,HCR7b: SR pos cov effects via omega
+alpha2_ABC,0.05,7,b,HCR7b: SR pos cov effects via omega
+alpha_OFL,0,7,b,HCR7b: SR pos cov effects via omega
+log_gamma,0.5,7,b,HCR7b: SR pos cov effects via omega
+omega1,0.1,7,b,HCR7b: SR pos cov effects via omega
+omega2,0.1,7,b,HCR7b: SR pos cov effects via omega
+omega3,0.1,7,b,HCR7b: SR pos cov effects via omega
+log_theta,0,7,b,HCR7b: SR pos cov effects via omega
+minBlimMult,0.2,7,b,HCR7b: SR pos cov effects via omega
+Btarget,0.4,7,b,HCR7b: SR pos cov effects via omega
+hcr_cov,6,7,b,HCR7b: SR pos cov effects via omega
+alpha_ABC,0.05,7,c,HCR7c: SR neg cov effects via omega
+alpha2_ABC,0.05,7,c,HCR7c: SR neg cov effects via omega
+alpha_OFL,0,7,c,HCR7c: SR neg cov effects via omega
+log_gamma,0.5,7,c,HCR7c: SR neg cov effects via omega
+omega1,-0.1,7,c,HCR7c: SR neg cov effects via omega
+omega2,-0.1,7,c,HCR7c: SR neg cov effects via omega
+omega3,-0.1,7,c,HCR7c: SR neg cov effects via omega
+log_theta,0,7,c,HCR7c: SR neg cov effects via omega
+minBlimMult,0.2,7,c,HCR7c: SR neg cov effects via omega
+Btarget,0.4,7,c,HCR7c: SR neg cov effects via omega
+hcr_cov,6,7,c,HCR7c: SR neg cov effects via omega
+alpha_ABC,0.05,8,b,HCR8b: log_theta set to 0.75 + SSL
+alpha2_ABC,0.05,8,b,HCR8b: log_theta set to 0.75 + SSL
+alpha_OFL,0,8,b,HCR8b: log_theta set to 0.75 + SSL
+log_gamma,0.5,8,b,HCR8b: log_theta set to 0.75 + SSL
+omega1,0,8,b,HCR8b: log_theta set to 0.75 + SSL
+omega2,0,8,b,HCR8b: log_theta set to 0.75 + SSL
+omega3,0,8,b,HCR8b: log_theta set to 0.75 + SSL
+log_theta,-0.28768,8,b,HCR8b: log_theta set to 0.75 + SSL
+minBlimMult,0.2,8,b,HCR8b: log_theta set to 0.75 + SSL
+Btarget,0.4,8,b,HCR8b: log_theta set to 0.75 + SSL
+hcr_cov,6,8,b,HCR8b: log_theta set to 0.75 + SSL
+alpha_ABC,0.05,9,a,HCR9a: HCR5 function of covar + SSL
+alpha2_ABC,0.05,9,a,HCR9a: HCR5 function of covar + SSL
+alpha_OFL,0,9,a,HCR9a: HCR5 function of covar + SSL
+log_gamma,1.3,9,a,HCR9a: HCR5 function of covar + SSL
+omega1,0,9,a,HCR9a: HCR5 function of covar + SSL
+omega2,0,9,a,HCR9a: HCR5 function of covar + SSL
+omega3,0,9,a,HCR9a: HCR5 function of covar + SSL
+log_theta,0,9,a,HCR9a: HCR5 function of covar + SSL
+minBlimMult,0.2,9,a,HCR9a: HCR5 function of covar + SSL
+Btarget,0.4,9,a,HCR9a: HCR5 function of covar + SSL
+hcr_cov,6,9,a,HCR9a: HCR5 function of covar + SSL
+alpha_ABC,0.05,10,a,HCR10a: small offset
+alpha2_ABC,0.05,10,a,HCR10a: small offset
+alpha_OFL,0,10,a,HCR10a: small offset
+log_gamma,-0.69315,10,a,HCR10a: small offset
+omega1,0,10,a,HCR10a: small offset
+omega2,0,10,a,HCR10a: small offset
+omega3,0,10,a,HCR10a: small offset
+log_theta,0,10,a,HCR10a: small offset
+minBlimMult,0,10,a,HCR10a: small offset
+Btarget,0.4,10,a,HCR10a: small offset
+hcr_cov,6,10,a,HCR10a: small offset
+alpha_ABC,0.05,10,b,HCR10b: med offset
+alpha2_ABC,0.05,10,b,HCR10b: med offset
+alpha_OFL,0,10,b,HCR10b: med offset
+log_gamma,0.405465,10,b,HCR10b: med offset
+omega1,0,10,b,HCR10b: med offset
+omega2,0,10,b,HCR10b: med offset
+omega3,0,10,b,HCR10b: med offset
+log_theta,0,10,b,HCR10b: med offset
+minBlimMult,0,10,b,HCR10b: med offset
+Btarget,0.4,10,b,HCR10b: med offset
+hcr_cov,6,10,b,HCR10b: med offset
+alpha_ABC,0.05,10,c,HCR10c: no offset
+alpha2_ABC,0.05,10,c,HCR10c: no offset
+alpha_OFL,0,10,c,HCR10c: no offset
+log_gamma,-27,10,c,HCR10c: no offset
+omega1,0,10,c,HCR10c: no offset
+omega2,0,10,c,HCR10c: no offset
+omega3,0,10,c,HCR10c: no offset
+log_theta,0,10,c,HCR10c: no offset
+minBlimMult,0,10,c,HCR10c: no offset
+Btarget,0.4,10,c,HCR10c: no offset
+hcr_cov,6,10,c,HCR10c: no offset
