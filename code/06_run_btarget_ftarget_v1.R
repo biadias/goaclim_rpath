@@ -26,7 +26,6 @@ source("code/Function_F_clim_sim_scene.R")
 #print(managed_sp_list)
 
 
-
 # ---------------------------------------------------------------------------- #
 #  Configuration ####
 # ---------------------------------------------------------------------------- #
@@ -55,24 +54,39 @@ managed_sp_list <- c(
   #"pacific_sleeper_shark"
 )
 
-tier3_sp_list <- c("walleye_pollock_adult","pacific_cod_adult", "sablefish_adult",
-                   "atka_mackerel","slope_rockfish", 
-                   #"demersal_shelf_rockfish", # check with Bridget about this one
-                   "pelagic_shelf_rockfish",
-                   "arrowtooth_flounder_adult","shallow_water_flatfish",
-                   "rex_sole_adult","flathead_sole_adult", "deep_water_flatfish" )
+tier3_sp_list <- c(
+  "walleye_pollock_adult",
+  "pacific_cod_adult",
+  "sablefish_adult",
+  "atka_mackerel",
+  "slope_rockfish",
+  #"demersal_shelf_rockfish", # check with Bridget about this one
+  "pelagic_shelf_rockfish",
+  "arrowtooth_flounder_adult",
+  "shallow_water_flatfish",
+  "rex_sole_adult",
+  "flathead_sole_adult",
+  "deep_water_flatfish"
+)
 
 
-ssb_stocks_list <- c("pacific_herring_adult","pacific_halibut_adult",
-                "arrowtooth_flounder_adult", "rex_sole_adult",
-                "flathead_sole_adult","pacific_ocean_perch_adult",
-                "pacific_cod_adult",
-                "walleye_pollock_adult")
+ssb_stocks_list <- c(
+  "pacific_herring_adult",
+  "pacific_halibut_adult",
+  "arrowtooth_flounder_adult",
+  "rex_sole_adult",
+  "flathead_sole_adult",
+  "pacific_ocean_perch_adult",
+  "pacific_cod_adult",
+  "walleye_pollock_adult"
+)
 
-ssb_stocks <- ssb_stocks_list
+ssb_stocks <- ssb_stocks_list # just for reference
 
 # SSL prey stocks with a B20 cutoff
-ssl_sp <- c("atka_mackerel", "pacific_cod_adult", "walleye_pollock_adult")
+ssl_sp <- c("atka_mackerel",
+            "pacific_cod_adult",
+            "walleye_pollock_adult")
 # non-SSL prey stocks (including oth_skate)
 nonssl_sp <- c(
   "arrowtooth_flounder_adult",
@@ -106,7 +120,9 @@ ssps <- c("persist", "126", "245", "585")
 # Annual row indices (rows in annual_Biomass / annual_Catch / ForcedFRate)
 hind_rows       <- seq_along(hind_years)                             # 1:30  (1991-2020)
 proj_rows       <- (length(hind_years) + 1):length(all_years)       # 31:109 (2021-2099)
-ref5_hind_rows   <- (length(hind_years) - 4):length(hind_years)     # 26:30  (2016-2020)
+ref_yrs          <- 2016:2020                                        # reference years for status-quo F
+ref5_hind_rows   <- match(ref_yrs, hind_years)                       # rows of ref_yrs in hind_years
+stopifnot("ref_yrs must all be in hind_years" = !anyNA(ref5_hind_rows))
 
 # Output directory
 bftarget_dir <- "data/bftarget"
@@ -140,12 +156,44 @@ end_cent_biomass <- function(rsim) {
 end_cent_SSB <- function(rsim) {
   n_spp <- ncol(rsim$out_SSB)
   n_row <- nrow(rsim$out_SSB)
-  mean_ssb_groups <- matrix(data = NA, nrow = n_spp, ncol = 1)
+  mean_ssb_groups <- matrix(data = NA,
+                            nrow = n_spp,
+                            ncol = 1)
   for (i in 1:n_spp) {
     mean_ssb_groups[i, ] <- mean(rsim$out_SSB[(n_row - 59):n_row, i])
   }
   row.names(mean_ssb_groups) <- colnames(rsim$out_SSB)
   return(mean_ssb_groups)
+}
+
+# Base F40 values from the most recent assessments mapped to WGOA groups
+# (glossary values); used to set the F search range for the optimizers and grid
+base_F40_table <- c(
+  "walleye_pollock_adult"     = 0.280,
+  "pacific_cod_adult"         = 0.460,
+  "sablefish_adult"           = 0.086, # this is from Meaghan's document
+  "pacific_ocean_perch_adult" = 0.064,
+  "slope_rockfish"            = 0.061,# Based on Northern Rockfish
+  "pelagic_shelf_rockfish"    = 0.092,# Based on Dusky Rockfish
+  "demersal_shelf_rockfish"   = 0.038, # Based on Rougheye & Blackspotted
+  "arrowtooth_flounder_adult" = 0.136,
+  "flathead_sole_adult"       = 0.290,
+  "deep_water_flatfish"       = 0.117,# Based on Dover Sole
+  "rex_sole_adult"            = 0.198,
+  "shallow_water_flatfish"    = 0.201  # Based on Northern Rock Sole
+)
+
+# Upper bound of the F search: the wider of the old rule (5x mean F + 0.1),
+# 3x the glossary F40, and a floor of 0.5.
+# The old rule alone capped sablefish at 0.25 (mean F is only 0.03).
+# F_meanlast is looked up when called (defined in section 2).
+f_upper <- function(sp, F_ref = F_meanlast) {
+  old  <- F_ref[sp] * 5 + 0.1
+  base <- if (sp %in% names(base_F40_table))
+    3 * base_F40_table[sp]
+  else
+    0
+  unname(max(old, base, 0.5))
 }
 
 # Objective function for cif_wgoa: normalized sum of squared deviations
@@ -182,11 +230,20 @@ sumsq_btarg <- function(F_pars,
       sim_bio[ssb_in_managed] <- end_cent_SSB(run_tmp)[ssb_in_managed, ]
     }
   }
+  #implementation of the penalty just like sumsq_btarg_single()
+  sq_err <- ((sim_bio - target_bio)/pmax(target_bio, 1e-9))^2
   
-  sum(((sim_bio - target_bio) / pmax(target_bio, 1e-9))^2, na.rm = TRUE)
+# Collapse (or non-finite result) penalty; increases with F so the optimizer backs off
+
+  collapsed <- !is.finite(sim_bio) | (sim_bio <0.01*target_bio)
+  
+  if (any(collapsed)) {
+  sq_err[collapsed] <- 10 +F_pars[collapsed] # I will start with 10 as a penalty due to the quasi_Newton nature of the optimizer
+  } 
+# Return squared relative difference
+  sum(sq_err)
+  
 }
-
-
 
 # Climate-informed F (cif): L-BFGS-B optimization across all managed species
 # simultaneously. Starting values are F_meanlast.
@@ -202,11 +259,18 @@ cif_wgoa <- function(scene,
                      F_meanlast,
                      all_years,
                      proj_rows) {
-  pars <- F_meanlast[managed_sp]
+  pars  <- F_meanlast[managed_sp]
+  # Species-specific upper bounds (same rule as the individual optimize() search)
+  upper <- setNames(vapply(managed_sp, f_upper, numeric(1), F_ref = F_meanlast),
+                    managed_sp)
   
-  optim(
-    par        = pars,
-    fn         = sumsq_btarg,
+  # Optimise on F scaled by its upper bound (0-1) so every species has a
+  # comparable finite-difference step size
+  fn_scaled <- function(z, ...) sumsq_btarg(z * upper, ...)
+  
+  res <- optim(
+    par        = pars / upper,
+    fn         = fn_scaled,
     scene      = scene,
     target_bio = target_biomass[managed_sp],
     managed_sp = managed_sp,
@@ -215,9 +279,15 @@ cif_wgoa <- function(scene,
     proj_rows  = proj_rows,
     method     = "L-BFGS-B",
     lower      = rep(0, length(pars)),
-    upper      = rep(max(pars) * 5 + 0.01, length(pars)),
+    upper      = rep(1, length(pars)),
     control    = list(maxit = 200, factr = 1e9)
   )
+  
+  # Back-transform to F and flag species that finished at the upper bound
+  res$par      <- setNames(res$par * upper, managed_sp)
+  res$upper    <- upper
+  res$at_bound <- res$par >= 0.99 * upper
+  res
 }
 
 # ---------------------------------------------------------------------------- #
@@ -228,27 +298,27 @@ cif_wgoa <- function(scene,
 # 2016-2020 as catch / biomass.
 
 scene_hind <- F_clim_sim_scene(
-  scene      = scene_bioen_best,
-  ssp = "persist",
-  cons = TRUE,
-  resp = TRUE,
-  buf = FALSE,
-  pcod_rec = TRUE,
-  pcod_rec_method = "cauchy",
-  bioen_sp = bioen_sp,
-  tdc_hind = tdc_hind,
-  tdr_hind = tdr_hind,
-  managed_sp  = managed_sp_list,
-  f_equil     = F_equil,
-  f_zero = F_zero,
-  f_scenario = "mean",
-  f_ref_yrs   = 2016:2020,
-  climate_dir = "data/climate/",
-  hind_yrs = hind_years,
-  proj_yrs = 2021:2099,
-  hind_data_start_yr = 1991,
+  scene                 = scene_bioen_best,
+  ssp                   = "persist",
+  cons                  = TRUE,
+  resp                  = TRUE,
+  buf                   = FALSE,
+  pcod_rec              = TRUE,
+  pcod_rec_method       = "cauchy",
+  bioen_sp              = bioen_sp,
+  tdc_hind              = tdc_hind,
+  tdr_hind              = tdr_hind,
+  managed_sp            = managed_sp_list,
+  f_equil               = F_equil,
+  f_zero                = F_zero,
+  f_scenario            = "mean",
+  f_ref_yrs             = ref_yrs,
+  climate_dir           = "data/climate/",
+  hind_yrs              = hind_years,
+  proj_yrs              = 2021:2099,
+  hind_data_start_yr    = 1991,
   climate_data_start_yr = 1980,
-  verbose = FALSE
+  verbose               = FALSE
 )
 
 run_hind <- rsim.run(scene_hind, method = "AB", years = all_years)
@@ -256,9 +326,11 @@ run_hind <- rsim.run(scene_hind, method = "AB", years = all_years)
 # Stanza "Oldest" species that are also in managed_sp_list.
 # These species use SSB (not total biomass) as their reference point.
 ssb_stocks <- intersect(scene_hind$stanzas$Oldest, managed_sp_list)
-ssb_stocks <- setdiff(ssb_stocks, "sablefish_adult") #taking sablefish out of the SSB calculation. 
-message("SSB stocks (stanza Oldest intersect managed_sp_list): ",
-        paste(ssb_stocks, collapse = ", "))
+ssb_stocks <- setdiff(ssb_stocks, "sablefish_adult") #taking sablefish out of the SSB calculation.
+message(
+  "SSB stocks (stanza Oldest intersect managed_sp_list): ",
+  paste(ssb_stocks, collapse = ", ")
+)
 
 frate_cols <- colnames(scene_hind$fishing$ForcedFRate)
 
@@ -266,8 +338,11 @@ frate_cols <- colnames(scene_hind$fishing$ForcedFRate)
 catch_ref5 <- run_hind$annual_Catch[ref5_hind_rows, frate_cols]
 bio_ref5   <- run_hind$annual_Biomass[ref5_hind_rows, frate_cols]
 F_ref5     <- catch_ref5 / bio_ref5
+# Drop non-finite years (e.g. zero biomass) before averaging so one bad year
+# does not zero out a species' status-quo F. All-bad species fall back to 0.
+F_ref5[!is.finite(F_ref5)] <- NA
 F_meanlast <- colMeans(F_ref5, na.rm = TRUE)   # kept as F_meanlast for downstream compatibility
-F_meanlast[is.nan(F_meanlast) | is.infinite(F_meanlast)] <- 0
+F_meanlast[is.nan(F_meanlast)] <- 0
 
 # ---------------------------------------------------------------------------- #
 # 3. B0 – persistence scenario only ####
@@ -286,32 +361,32 @@ message("============================================================")
 
 # Build persistence climate scene
 scene_persist <- F_clim_sim_scene(
-  scene      = scene_bioen_best,
-  ssp = "persist",
-  cons = TRUE,
-  resp = TRUE,
-  buf = FALSE,
-  pcod_rec = TRUE,
-  pcod_rec_method = "cauchy",
-  bioen_sp = bioen_sp,
-  tdc_hind = tdc_hind,
-  tdr_hind = tdr_hind,
-  managed_sp  = managed_sp_list,
-  f_equil     = F_equil,
-  f_zero = F_zero,
-  f_scenario = "mean",
-  f_ref_yrs   = 2016:2020,
-  climate_dir = "data/climate/",
-  hind_yrs = hind_years,
-  proj_yrs = 2021:2099,
-  hind_data_start_yr = 1991,
+  scene                 = scene_bioen_best,
+  ssp                   = "persist",
+  cons                  = TRUE,
+  resp                  = TRUE,
+  buf                   = TRUE,
+  pcod_rec              = TRUE,
+  pcod_rec_method       = "cauchy",
+  bioen_sp              = bioen_sp,
+  tdc_hind              = tdc_hind,
+  tdr_hind              = tdr_hind,
+  managed_sp            = managed_sp_list,
+  f_equil               = F_equil,
+  f_zero                = F_zero,
+  f_scenario            = "mean",
+  f_ref_yrs             = ref_yrs,
+  climate_dir           = "data/climate/",
+  hind_yrs              = hind_years,
+  proj_yrs              = 2021:2099,
+  hind_data_start_yr    = 1991,
   climate_data_start_yr = 1980,
-  verbose = FALSE
+  verbose               = FALSE
 )
 
 # Projection period baseline:
-#   - All groups:    F_equil  (background low-level F)
-#   - Managed groups: F_meanlast (mean 2016-2020), overwritten below per focal species
+#   - All groups (F_equil names) and managed groups: F_meanlast (mean of ref_yrs)
+#   - The focal species is overwritten with F = 0 inside the loop below
 frate_cols   <- colnames(scene_persist$fishing$ForcedFRate)
 equil_cols   <- intersect(frate_cols, names(F_equil))
 managed_cols <- intersect(frate_cols, managed_sp_list)
@@ -352,19 +427,14 @@ for (sp in managed_sp_list) {
     B0_SSB_persist[sp] <- end_cent_SSB(run_b0)[sp, ]
   }
   
-  # Reset focal species F back to status quo 
+  # Reset focal species F back to status quo
   # Note: Ensure this variable name matches what you defined earlier! (F_meanlast)
   scene_persist$fishing$ForcedFRate[proj_rows, sp] <- F_meanlast[sp]
 }
 message("persist B0 elapsed: ", round((proc.time() - ptm)[3] / 60, 2), " min")
 
 # Collect into a named list for consistency with downstream reference point code
-B0_all <- list(
-  persist = list(
-    biomass = B0_biomass_persist,
-    SSB     = B0_SSB_persist
-  )
-)
+B0_all <- list(persist = list(biomass = B0_biomass_persist, SSB     = B0_SSB_persist))
 
 # ---------------------------------------------------------------------------- #
 # 4. Biomass reference points – persistence scenario ####
@@ -392,17 +462,20 @@ B35 <- 0.35 * B0
 
 # Btarget: B40 for all managed groundfish in the WGOA
 Btarg <- B40
+Btarg[ssb_stocks]         <- 0.4*B0_SSB[ssb_stocks]
 
 # Blim (verify against NPFMC FMP guidance before use)
-Blim                          <- 0.05 * B40   # 0.02*B0 / 0.05 of B40, 0.02 of B0
-Blim["pacific_cod_adult"]     <- 0.50 * B40["pacific_cod_adult"]  # REVIEW FOR COD – Ask Andy ####
+Blim                      <- 0.05 * Btarg   # 0.02*B0 / 0.05 of B40, 0.02 of B0 B40=Btarg
+Blim[intersect(ssl_sp, managed_sp)] <- 0.50*Btarg[intersect(ssl_sp,managed_sp)]
+#Blim["pacific_cod_adult"] <- 0.50 * B40["pacific_cod_adult"]  # REVIEW FOR COD – Ask Andy ####
+
 
 target_bio <- cbind(
   B20        = 0.20 * B0,
   B25        = 0.25 * B0,
   B30        = 0.30 * B0,
-  B35        = B35, # this is the closes to Fmsy
-  B40        = B40,
+  B35        = B35,
+  B40        = B40,# this is the closes to Fmsy
   B50        = 0.50 * B0,
   B60        = 0.60 * B0,
   B70        = 0.70 * B0,
@@ -415,7 +488,8 @@ target_bio <- cbind(
   Btarget_SQ = Btarg #SQ = Status quo target*
 )
 
-outfile <- file.path(bftarget_dir, paste0("B_SSB_target_WGOA_nosable", ssp, ".csv"))
+outfile <- file.path(bftarget_dir,
+                     paste0("B_SSB_target_WGOA_nosable", ssp, ".csv"))
 write.csv(target_bio, file = outfile, row.names = TRUE)
 message("Saved: ", outfile)
 
@@ -433,39 +507,39 @@ Btarg_all[[ssp]] <- target_bio
 #
 # Starting values = F_meanlast (mean 2016-2020). Optimiser: L-BFGS-B.
 #
-# Explanation: 
-# Fopt_persist:  target fishing mortalities (F) for all 20 managed species. 
-# Because optim() was solving for all species simultaneously, Fopt_persist$par 
-# is the vector of 20 optimized (managed_species) F values (one for each species) 
-# that collectively minimized the overall difference between the simulated 
+# Explanation:
+# Fopt_persist:  target fishing mortalities (F) for all managed species (17 in managed_sp_list).
+# Because optim() was solving for all species simultaneously, Fopt_persist$par
+# is the vector of 17 optimized (managed_species) F values (one for each species)
+# that collectively minimized the overall difference between the simulated
 # biomasses and the B40 targets.
 
 message("\n============================================================")
-message("Ftarget optimisation | SSP: persist")
+message("Ftarget optimization simultaneous | SSP: persist")
 message("============================================================")
 
 scene_persist_fopt <- F_clim_sim_scene(
-  scene      = scene_bioen_best,
-  ssp = "persist",
-  cons = TRUE,
-  resp = TRUE,
-  buf = FALSE,
-  pcod_rec = TRUE,
-  pcod_rec_method = "cauchy",
-  bioen_sp = bioen_sp,
-  tdc_hind = tdc_hind,
-  tdr_hind = tdr_hind,
-  managed_sp  = managed_sp_list,
-  f_equil     = F_equil,
-  f_zero = F_zero,
-  f_scenario = "mean",
-  f_ref_yrs   = 2016:2020,
-  climate_dir = "data/climate/",
-  hind_yrs = hind_years,
-  proj_yrs = 2021:2099,
-  hind_data_start_yr = 1991,
+  scene                 = scene_bioen_best,
+  ssp                   = "persist",
+  cons                  = TRUE,
+  resp                  = TRUE,
+  buf                   = TRUE, ### WAS FALSE BEFORE ####
+  pcod_rec              = TRUE,
+  pcod_rec_method       = "cauchy",
+  bioen_sp              = bioen_sp,
+  tdc_hind              = tdc_hind,
+  tdr_hind              = tdr_hind,
+  managed_sp            = managed_sp_list,
+  f_equil               = F_equil,
+  f_zero                = F_zero,
+  f_scenario            = "mean",
+  f_ref_yrs             = ref_yrs,
+  climate_dir           = "data/climate/",
+  hind_yrs              = hind_years,
+  proj_yrs              = 2021:2099,
+  hind_data_start_yr    = 1991,
   climate_data_start_yr = 1980,
-  verbose = FALSE
+  verbose               = FALSE
 )
 
 # Projection period baseline: F_meanlast (mean 2016-2020) for all groups
@@ -491,11 +565,19 @@ scene_persist_fopt$fishing$ForcedFRate[proj_rows, managed_cols] <-
 # Build target biomass vector:
 #   - ssb_stocks get B40_SSB (SSB-based reference point)
 #   - all other managed species get B40 (total biomass reference point)
-target_biomass_fopt                <- Btarg_all[["persist"]][, "B40"]
-target_biomass_fopt[ssb_stocks]    <- Btarg_all[["persist"]][ssb_stocks, "B40_SSB"]
+target_levels <- c("B35", "B40", "B50")
+Fopt_persist <- setNames(vector("list", length(target_levels)), target_levels)
+for(lvl in target_levels){
+  ssb_col <- paste0(lvl, "_SSB")
+  
+  target_biomass_fopt <- Btarg_all[["persist"]][, lvl]
+  target_biomass_fopt[ssb_stocks]    <- Btarg_all[["persist"]][ssb_stocks, ssb_col]
+
+#target_biomass_fopt                <- Btarg_all[["persist"]][, "B40"]
+#target_biomass_fopt[ssb_stocks]    <- Btarg_all[["persist"]][ssb_stocks, "B40_SSB"]
 
 ptm <- proc.time()
-Fopt_persist <- cif_wgoa(
+Fopt_persist[[lvl]] <- cif_wgoa(
   scene          = scene_persist_fopt,
   target_biomass = target_biomass_fopt,
   managed_sp     = managed_sp_list,
@@ -504,33 +586,33 @@ Fopt_persist <- cif_wgoa(
   all_years      = all_years,
   proj_rows      = proj_rows
 )
-message("persist Ftarget elapsed: ", round((proc.time() - ptm)[3] / 60, 2), " min")
-message("Convergence: ", Fopt_persist$convergence, "  (0 = success)")
 
+message(lvl, " persist Ftarget elapsed: ", round((proc.time() - ptm)[3] / 60, 2), " min")
+message(lvl, " convergence: ", Fopt_persist[[lvl]]$convergence, "  (0 = success)")
+message(lvl, " at upper bound: ",
+        paste(names(which(Fopt_persist[[lvl]]$at_bound)), collapse = ", "))
+}
 # ---------------------------------------------------------------------------- #
 # 6. Save Ftarget results simultaneously ####
 # ---------------------------------------------------------------------------- #
 
-Ftarg_matrix <- matrix(
-  Fopt_persist$par,
-  ncol = 1,
-  dimnames = list(managed_sp_list, "persist")
-)
+Ftarg_matrix <- sapply(Fopt_persist, `[[`, "par")
+rownames(Ftarg_matrix) <- managed_sp_list
+colnames(Ftarg_matrix) <- c("F35", "F40", "F50")
 
 write.csv(
   Ftarg_matrix,
   file = file.path(bftarget_dir, "Fopt_target_WGOA_persist_nosablessb.csv"),
   row.names = TRUE
 )
-message("Saved: ", file.path(bftarget_dir, "Fopt_target_WGOA_persist_nosablessb.csv"))
+message("Saved: ",
+        file.path(bftarget_dir, "Fopt_target_WGOA_persist_nosablessb.csv"))
 
 # Quick check: compare Ftarget to F_meanlast
-Fcomp <- data.frame(
-  F_meanlast    = F_meanlast[managed_sp_list],
-  Ftarg_persist   = Ftarg_matrix[, "persist"]
-)
+Fcomp <- data.frame(F_meanlast    = F_meanlast[managed_sp_list], 
+                    Ftarg_matrix)
 print(round(Fcomp, 4))
-
+Fcomp <- rownames_to_column(Fcomp, var= "Species")
 
 #NOTES ####
 # Observation error from Andy code! Ask Andy about it.
@@ -540,12 +622,12 @@ print(round(Fcomp, 4))
 # ---------------------------------------------------------------------------- #
 # 7.Climate-informed Ftarget– persistence scenario (Individual sp Loop)#####
 # ---------------------------------------------------------------------------- #
-# Find the F for EACH managed species individually that drives its end-of-century 
-# biomass/SSB to its specific B40 and B35 target, while all other species are held 
+# Find the F for EACH managed species individually that drives its end-of-century
+# biomass/SSB to its specific B40 and B35 target, while all other species are held
 # at status quo (F_meanlast) or background level (F_equil).
 
 message("\n============================================================")
-message("Ftarget individual optimization | SSP: persist")
+message("optimize() Ftarget individual optimization | SSP: persist")
 message("============================================================")
 
 # Helper function for single-species optimization
@@ -572,7 +654,8 @@ sumsq_btarg_single <- function(F_val,
     sim_val <- end_cent_biomass(run_tmp)[sp, ]
   }
   
-  if(sim_val <(0.01* target_bio_val)){
+  # Collapse (or non-finite result) penalty; increases with F so the optimizer backs off
+  if (!is.finite(sim_val) || sim_val < (0.01 * target_bio_val)) {
     return(1000 + F_val)
   }
   
@@ -587,7 +670,7 @@ scene_persist_f40 <- F_clim_sim_scene(
   ssp                   = "persist",
   cons                  = TRUE,
   resp                  = TRUE,
-  buf                   = FALSE,
+  buf                   = TRUE,# Changed to TRUE
   pcod_rec              = TRUE,
   pcod_rec_method       = "cauchy",
   bioen_sp              = bioen_sp,
@@ -597,7 +680,7 @@ scene_persist_f40 <- F_clim_sim_scene(
   f_equil               = F_equil,
   f_zero                = F_zero,
   f_scenario            = "mean",
-  f_ref_yrs             = 2016:2020,
+  f_ref_yrs             = ref_yrs,
   climate_dir           = "data/climate/",
   hind_yrs              = hind_years,
   proj_yrs              = 2021:2099,
@@ -614,37 +697,23 @@ equil_cols   <- intersect(frate_cols, names(F_equil))
 managed_cols <- intersect(frate_cols, managed_sp_list)
 
 scene_persist_f40$fishing$ForcedFRate[proj_rows, equil_cols] <-
-  matrix(F_meanlast[equil_cols], nrow = length(proj_rows), ncol = length(equil_cols), byrow = TRUE)
+  matrix(
+    F_meanlast[equil_cols],
+    nrow = length(proj_rows),
+    ncol = length(equil_cols),
+    byrow = TRUE
+  )
 
 scene_persist_f40$fishing$ForcedFRate[proj_rows, managed_cols] <-
-  matrix(F_meanlast[managed_cols], nrow = length(proj_rows), ncol = length(managed_cols), byrow = TRUE)
+  matrix(
+    F_meanlast[managed_cols],
+    nrow = length(proj_rows),
+    ncol = length(managed_cols),
+    byrow = TRUE
+  )
 
 
-# Base F40 values from the most recent assessments mapped to WGOA groups
-# (glossary values); used to set the F search range for the optimizers and grid
-base_F40_table <- c(
-  "walleye_pollock_adult"     = 0.280,
-  "pacific_cod_adult"         = 0.460,  
-  "sablefish_adult"           = 0.086, # this is from Meaghan's document 
-  "pacific_ocean_perch_adult" = 0.064,
-  "slope_rockfish"            = 0.061,  # Based on Northern Rockfish
-  "pelagic_shelf_rockfish"    = 0.092,  # Based on Dusky Rockfish
-  "demersal_shelf_rockfish"   = 0.038,  # Based on Rougheye & Blackspotted
-  "arrowtooth_flounder_adult" = 0.136,
-  "flathead_sole_adult"       = 0.290,
-  "deep_water_flatfish"       = 0.117,  # Based on Dover Sole
-  "rex_sole_adult"            = 0.198,
-  "shallow_water_flatfish"    = 0.201  # Based on Northern Rock Sole
-)
-
-# Upper bound of the F search: the wider of the old rule (5x mean F + 0.1),
-# 2x the glossary F40 (same as the grid search), and a floor of 0.5.
-# The old rule alone capped sablefish at 0.25 (mean F is only 0.03).
-f_upper <- function(sp) {
-  old  <- F_meanlast[sp] * 5 + 0.1
-  base <- if (sp %in% names(base_F40_table)) 2 * base_F40_table[sp] else 0
-  unname(max(old, base, 0.5))
-}
+# (base_F40_table and f_upper() are defined in section 1, before cif_wgoa())
 
 ## 7.1 optimize F40 (target Fishing Mortality) Run the individual optimization loop ####
 F40_persist <- setNames(numeric(length(managed_sp_list)), managed_sp_list)
@@ -663,11 +732,12 @@ for (sp in managed_sp_list) {
     Btarg_all[["persist"]][sp, "B40"]
   }
   
-  # Establish a reasonable upper search bound for F (5x status quo F, with a floor of 2.0)
+  # Establish a reasonable upper search bound for F (see f_upper(): max of 5x status quo F + 0.1, 2x glossary F40, and 0.5)
   upper_bound <- f_upper(sp)
   
   # Run 1D optimization
-  opt_res <- optimize( # 1D optimization with optimize() instead of optim() 
+  opt_res <- optimize(
+    # 1D optimization with optimize() instead of optim()
     f              = sumsq_btarg_single,
     interval       = c(0, upper_bound),
     sp             = sp,
@@ -686,8 +756,10 @@ for (sp in managed_sp_list) {
   scene_persist_f40$fishing$ForcedFRate[proj_rows, sp] <- F_meanlast[sp]
 }
 
-message("persist F40 individual optimization elapsed: ", round((proc.time() - ptm)[3] / 60, 2), " min")
-  
+message("persist F40 individual optimization elapsed: ",
+        round((proc.time() - ptm)[3] / 60, 2),
+        " min")
+
 ## 7.2 optimize F35 = OFL target Fishing Mortality. Run the individual optimization loop ####
 
 F35_persist <- setNames(numeric(length(managed_sp_list)), managed_sp_list)
@@ -720,7 +792,9 @@ for (sp in managed_sp_list) {
   F35_persist[sp] <- opt_res_35$minimum
   scene_persist_f40$fishing$ForcedFRate[proj_rows, sp] <- F_meanlast[sp]
 }
-message("persist F35 individual optimization elapsed: ", round((proc.time() - ptm)[3] / 60, 2), " min")
+message("persist F35 individual optimization elapsed: ",
+        round((proc.time() - ptm)[3] / 60, 2),
+        " min")
 
 ## 7.3 optimize F50 target Fishing Mortality. Run the individual optimization loop ####
 
@@ -754,7 +828,9 @@ for (sp in managed_sp_list) {
   F50_persist[sp] <- opt_res_50$minimum
   scene_persist_f40$fishing$ForcedFRate[proj_rows, sp] <- F_meanlast[sp]
 }
-message("persist F50 individual optimization elapsed: ", round((proc.time() - ptm)[3] / 60, 2), " min")
+message("persist F50 individual optimization elapsed: ",
+        round((proc.time() - ptm)[3] / 60, 2),
+        " min")
 
 
 
@@ -764,24 +840,25 @@ message("persist F50 individual optimization elapsed: ", round((proc.time() - pt
 # 8. Save Ftarget and Tier 3 F results ####
 # ---------------------------------------------------------------------------- #
 
-Tier3_F_matrix <- data.frame(
-  F40_ABC = F40_persist,
-  F35_OFL = F35_persist,
-  F50= F50_persist
-)
+Tier3_F_matrix <- data.frame(F40_ABC = F40_persist,
+                             F35_OFL = F35_persist,
+                             F50 = F50_persist)
 
 write.csv(
   Tier3_F_matrix,
   file = file.path(bftarget_dir, "F_Tier3_WGOA_persist_v2_nosablessb.csv"),
   row.names = TRUE
 )
-message("Saved: ", file.path(bftarget_dir, "F_Tier3_WGOA_persist_v2_nosablessb.csv"))
+message("Saved: ",
+        file.path(bftarget_dir, "F_Tier3_WGOA_persist_v2_nosablessb.csv"))
 
 
 # Quick check comparison
 Fcomp <- data.frame(
   F_meanlast    = F_meanlast[managed_sp_list],
-  Ftarg_persist = Ftarg_matrix[, "persist"],
+  F40_optim = Ftarg_matrix[, "F40"],
+  F35_optim = Ftarg_matrix[, "F35"],
+  F50_optim = Ftarg_matrix[, "F50"],
   F40_ABC       = F40_persist,
   F35_OFL       = F35_persist,
   F50           = F50_persist
@@ -791,8 +868,8 @@ print(round(Fcomp, 4))
 # ---------------------------------------------------------------------------- #
 # 9. Grid-Search Ftarget (3rd Method) – Predefined F Ranges ####
 # ---------------------------------------------------------------------------- #
-# Method 3: Iterate through a predefined vector of fishing mortality rates 
-# based on 2024 F40% base values. F ranges use larger increments from 0 to -30% 
+# Method 3: Iterate through a predefined vector of fishing mortality rates
+# based on 2024 F40% base values. F ranges use larger increments from 0 to -30%
 # of the base F, and finer increments between -30% and +30%.
 
 stopifnot(
@@ -806,18 +883,19 @@ message("============================================================")
 
 # base_F40_table is defined above (section 7), shared with the optimizers.
 
-# Function to generate custom F search range 
+# Function to generate custom F search range
 generate_F_search <- function(base_F) {
-  if (is.na(base_F) || base_F == 0) return(seq(0, 0.5, by = 0.01))
+  if (is.na(base_F) || base_F == 0)
+    return(seq(0, 0.5, by = 0.01))
   
   f_minus_50 <- 0.50 * base_F
   f_minus_30 <- 0.70 * base_F
   f_plus_30  <- 1.30 * base_F
-  f_plus_100 <- max(2.00 * base_F, 0.5)  #FLAG#####  
+  f_plus_100 <- max(2.00 * base_F, 0.5)  #FLAG#####
   #floor of 0.5 guards near-zero F_meanlast species #comfirm if that is the case
   
-  vec1 <- seq(0, f_minus_50, length.out = 5)                      
-  vec2 <- seq(f_minus_50, f_minus_30, length.out = 5)             
+  vec1 <- seq(0, f_minus_50, length.out = 5)
+  vec2 <- seq(f_minus_50, f_minus_30, length.out = 5)
   vec3 <- seq(f_minus_30, f_plus_30, length.out = 30)  # fine: ±30% of base
   vec4 <- seq(f_plus_30, f_plus_100, length.out = 15)  # extension: +30% to +100%
   
@@ -837,12 +915,27 @@ for (sp in managed_sp_list) {
   message("  Grid search optimizing F40, F35 and F50 for: ", sp)
   
   is_ssb <- sp %in% ssb_stocks
-  target_40 <- if(is_ssb) Btarg_all[["persist"]][sp, "B40_SSB"] else Btarg_all[["persist"]][sp, "B40"]
-  target_35 <- if(is_ssb) Btarg_all[["persist"]][sp, "B35_SSB"] else Btarg_all[["persist"]][sp, "B35"]
-  target_50 <- if(is_ssb) Btarg_all[["persist"]][sp, "B50_SSB"] else Btarg_all[["persist"]][sp, "B50"]
+  target_40 <- if (is_ssb)
+    Btarg_all[["persist"]][sp, "B40_SSB"]
+  else
+    Btarg_all[["persist"]][sp, "B40"]
+  target_35 <- if (is_ssb)
+    Btarg_all[["persist"]][sp, "B35_SSB"]
+  else
+    Btarg_all[["persist"]][sp, "B35"]
+  target_50 <- if (is_ssb)
+    Btarg_all[["persist"]][sp, "B50_SSB"]
+  else
+    Btarg_all[["persist"]][sp, "B50"]
   
-  base_f <- if (sp %in% names(base_F40_table)) base_F40_table[sp] else F_meanlast[sp]
-  f_test_vec <- generate_F_search(base_f)
+  # Species with a glossary F40 get the base-centred grid. Others (no reliable
+  # base F) get a uniform grid over the same upper bound used by optimize(),
+  # so resolution does not depend on a small F_meanlast.
+  f_test_vec <- if (sp %in% names(base_F40_table)) {
+    generate_F_search(base_F40_table[sp])
+  } else {
+    seq(0, f_upper(sp), length.out = 51)
+  }
   
   best_F40 <- NA
   best_F35 <- NA
@@ -865,13 +958,16 @@ for (sp in managed_sp_list) {
     run_tmp <- rsim.run(scene_persist_f40, method = "AB", years = all_years)
     
     # Extract simulated end-of-century metric for the mnged species
-    sim_val <- if(is_ssb) end_cent_SSB(run_tmp)[sp, ] else end_cent_biomass(run_tmp)[sp, ]
+    sim_val <- if (is_ssb)
+      end_cent_SSB(run_tmp)[sp, ]
+    else
+      end_cent_biomass(run_tmp)[sp, ]
     
     sp_f_vals[idx] <- f_val
     sp_sim_bio[idx] <- sim_val
     
-    # Penalty ####
-    if (sim_val < (0.01 * target_40)) {
+    # Penalty (collapse or non-finite result) ####
+    if (!is.finite(sim_val) || sim_val < (0.01 * target_40)) {
       diff_40 <- 1000 + f_val
       diff_35 <- 1000 + f_val
       diff_50 <- 1000 + f_val
@@ -922,23 +1018,38 @@ message("persist F40/F35 grid search elapsed: ", round((proc.time() - ptm_grid)[
 # 10. Save Grid Search Results and Compare ####
 # ---------------------------------------------------------------------------- #
 
-write.csv(grid_plot_data,
-          file = file.path(bftarget_dir, "grid_plot_data_F_Tier3_WGOA_persist_GridSearch_nosablessb.csv"),
-          row.names = TRUE
+# Combine per-species profiles into one long data frame (used for CSV and plot)
+df_plot <- do.call(rbind, grid_plot_data)
+rownames(df_plot) <- NULL
+
+write.csv(
+  df_plot,
+  file = file.path(
+    bftarget_dir,
+    "grid_plot_data_F_Tier3_WGOA_persist_GridSearch_nosablessb.csv"
+  ),
+  row.names = FALSE
 )
 
-Grid_F_matrix <- data.frame(
-  F40_ABC_Grid = F40_grid,
-  F35_OFL_Grid = F35_grid,
-  F50_Grid     = F50_grid
-)
+Grid_F_matrix <- data.frame(F40_ABC_Grid = F40_grid,
+                            F35_OFL_Grid = F35_grid,
+                            F50_Grid     = F50_grid)
 
 write.csv(
   Grid_F_matrix,
-  file = file.path(bftarget_dir, "F_Tier3_WGOA_persist_GridSearch_nosablessb.csv"),
+  file = file.path(
+    bftarget_dir,
+    "F_Tier3_WGOA_persist_GridSearch_nosablessb.csv"
+  ),
   row.names = TRUE
 )
-message("Saved: ", file.path(bftarget_dir, "F_Tier3_WGOA_persist_GridSearch_nosablessb.csv"))
+message(
+  "Saved: ",
+  file.path(
+    bftarget_dir,
+    "F_Tier3_WGOA_persist_GridSearch_nosablessb.csv"
+  )
+)
 
 Fcomp_final <- data.frame(
   F_meanlast  = F_meanlast[managed_sp_list],
@@ -954,28 +1065,38 @@ Fcomp_final <- data.frame(
 message("\nComparison of Ftarget optimization vs grid search:")
 print(round(Fcomp_final, 4))
 
-write.csv(Fcomp_final, 
-          file = file.path(bftarget_dir, "Fcomp_final_20260909.csv"),
-          row.names = TRUE)
+write.csv(
+  Fcomp_final,
+  file = file.path(bftarget_dir, "Fcomp_final_20260909.csv"),
+  row.names = TRUE
+)
 
 
 # ---------------------------------------------------------------------------- #
 # 11. Plot Grid Search Profiles ####
 # ---------------------------------------------------------------------------- #
-message("\nGenerating grid search profile plots...")  
-
-# Combine all species data into one data frame
-df_plot <- do.call(rbind, grid_plot_data)
+message("\nGenerating grid search profile plots...")
 
 # Create the faceted plot
 p_grid <- ggplot(df_plot, aes(x = f_val, y = sim_bio)) +
   geom_line(color = "#e6a024", linewidth = 1) +
   geom_point(color = "#e6a024", size = 1.2) +
-  geom_hline(aes(yintercept = target_b40, color = "B40 Target"), linetype = "dashed", linewidth = 0.8) +
-  geom_hline(aes(yintercept = target_b35, color = "B35 Target"), linetype = "dotdash", linewidth = 0.8) +
-  facet_wrap(~ species, scales = "free_y", ncol = 4) +
-  scale_color_manual(name = "Reference Points", 
-                     values = c("B40 Target" = "#009E73", "B35 Target" = "#E69F00")) +
+  geom_hline(
+    aes(yintercept = target_b40, color = "B40 Target"),
+    linetype = "dashed",
+    linewidth = 0.8
+  ) +
+  geom_hline(
+    aes(yintercept = target_b35, color = "B35 Target"),
+    linetype = "dotdash",
+    linewidth = 0.8
+  ) +
+  facet_wrap( ~ species, scales = "free_y", ncol = 4) +
+  scale_color_manual(name = "Reference Points",
+                     values = c(
+                       "B40 Target" = "#009E73",
+                       "B35 Target" = "#E69F00"
+                     )) +
   labs(
     #title = "Grid Search: Simulated End-of-Century Biomass vs. Fishing Mortality (F)",
     #subtitle = "Intersections indicate F40 and F35 target rates",
@@ -986,21 +1107,35 @@ p_grid <- ggplot(df_plot, aes(x = f_val, y = sim_bio)) +
   theme(
     legend.position = "bottom",
     #strip.background = element_rect(fill = "grey90"),
-    strip.text = element_text(face = "bold", size= 14),
-    axis.text.x = element_text(angle = 45, hjust = 1, size=14),
-    axis.text.y = element_text(size=14),
-    axis.title = element_text(size=14),
-    legend.text = element_text(size=14),
-    legend.title = element_text(size=14),
-    panel.background = element_rect(fill = "transparent", color = NA), # Transparent panel
-    plot.background = element_rect(fill = "transparent", color = NA),  # Transparent background
-    legend.background = element_rect(fill = "transparent", color = NA), # Transparent legend
+    strip.text = element_text(face = "bold", size = 14),
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1,
+      size = 14
+    ),
+    axis.text.y = element_text(size = 14),
+    axis.title = element_text(size = 14),
+    legend.text = element_text(size = 14),
+    legend.title = element_text(size = 14),
+    panel.background = element_rect(fill = "transparent", color = NA),
+    # Transparent panel
+    plot.background = element_rect(fill = "transparent", color = NA),
+    # Transparent background
+    legend.background = element_rect(fill = "transparent", color = NA),
+    # Transparent legend
     legend.box.background = element_rect(fill = "transparent", color = NA) # Transparent legend box
   )
 
 # Save the plot
 plot_path <- file.path(bftarget_dir, "GridSearch_Profiles_persist_v2.png")
-ggsave(plot_path, plot = p_grid, width = 14, height = 10, bg = "transparent", dpi = 300)
+ggsave(
+  plot_path,
+  plot = p_grid,
+  width = 14,
+  height = 10,
+  bg = "transparent",
+  dpi = 300
+)
 message("Saved plot: ", plot_path)
 
 
