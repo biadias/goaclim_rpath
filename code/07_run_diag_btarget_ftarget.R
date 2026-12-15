@@ -22,7 +22,7 @@ if (!dir.exists(plot_dir))
   dir.create(plot_dir, recursive = TRUE)
 
 # Load the simultaneous optimization results (optim)
-fopt_file <- file.path(bftarget_dir, "Fopt_target_WGOA_persist.csv")
+fopt_file <- file.path(bftarget_dir, "Fopt_target_WGOA_persist_nosablessb.csv")
 if (!file.exists(fopt_file))
   stop("Simultaneous optim results not found.")
 fopt_data <- read.csv(fopt_file, row.names = 1) %>%
@@ -30,14 +30,14 @@ fopt_data <- read.csv(fopt_file, row.names = 1) %>%
   tibble::rownames_to_column(var = "Species")
 
 # Load the sequential optimization results (optimize)
-ftier3_file <- file.path(bftarget_dir, "F_Tier3_WGOA_persist_v2.csv")
+ftier3_file <- file.path(bftarget_dir, "F_Tier3_WGOA_persist_v2_nosablessb.csv")
 if (!file.exists(ftier3_file))
   stop("Sequential optimize results not found.")
 ftier3_data <- read.csv(ftier3_file, row.names = 1) %>%
   tibble::rownames_to_column(var = "Species")
 
 # Load the Fmsy approach
-ftier3_grid_file <- file.path(bftarget_dir, "F_Tier3_WGOA_persist_GridSearch.csv")
+ftier3_grid_file <- file.path(bftarget_dir, "F_Tier3_WGOA_persist_GridSearch_nosablessb.csv")
 if (!file.exists(ftier3_grid_file))
   stop("Sequential optimize results not found.")
 ftier3_grid_data <- read.csv(ftier3_grid_file, row.names = 1) %>%
@@ -80,7 +80,7 @@ print(summary(compare_df[, c("Fopt_Simultaneous", "F40_ABC","F40_ABC_Grid", "Abs
 ## Plot 1: 1-to-1 Scatter Plot
 # Shows how closely the two methods align overall.
 # Deviations from the dashed line indicate ecological trade-offs captured by the simultaneous method.
-p1a <- ggplot(compare_df, aes(x = F40_ABC, y = F40_ABC_Grid)) +
+p1a <- ggplot(Fcomp, aes(x = F40_ABC, y = F40_optim)) +
   geom_abline(
     slope = 1,
     intercept = 0,
@@ -94,9 +94,9 @@ p1a <- ggplot(compare_df, aes(x = F40_ABC, y = F40_ABC_Grid)) +
   ggrepel::geom_text_repel(aes(label = Species), size = 3, max.overlaps = 15) +
   labs(
     title = "Comparison of Target F Methodologies",
-    subtitle = "Sequential (optimize) vs FMSY grid",
+    subtitle = "Sequential (optimize) vs Simultaneous",
     x = "Sequential 1D F40 (optimize)",
-    y = "FMSY_F40 (grid)"
+    y = "Simultaneous F40 (optim)"
   ) +
   theme_minimal() +
   coord_fixed(
@@ -107,7 +107,7 @@ p1a <- ggplot(compare_df, aes(x = F40_ABC, y = F40_ABC_Grid)) +
   ) #max(compare_df$F40_ABC, compare_df$Fopt_Simultaneous)))
 
 ggsave(
-  file.path(plot_dir, "Diag1_1to1_Scatter_1a.png"),
+  file.path(plot_dir, "Diag1_1to1_Scatter_1a_20261210.png"),
   plot = p1a,
   width = 8,
   height = 8,
