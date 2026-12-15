@@ -6,6 +6,7 @@
 #
 # code/04_run_diagnostics.R
 # Purpose: Running diagnostics (hindcast and forecast) on the model's output
+# out of date!12/01/2026
 # ---------------------------------------------------------------------------- #
 
 source("code/03_run_sim_plot.R")
@@ -16,12 +17,12 @@ source("code/Function_diagnostics_TEST.R")
 # ---------------------------------------------------------------------------- #
 
 my_vv_table <- get_vv_comparison(original_scene = scene_bioen,
-                                 fit_results = result_59_M04$Bioen, 
+                                 fit_results = result_59_M03$Bioen, 
                                  plot = TRUE, 
                                  scene_name = "bioen_base vs Fitted_bioen",
                                  limit_type="log")
 
-#write.csv(my_vv_table, "results/diagnostics/result_59_M04_vv_comparison_bioen.csv", row.names = FALSE)
+#write.csv(my_vv_table, "results/diagnostics/result_59_M03_vv_comparison_bioenpcod.csv", row.names = FALSE)
 
 # ---------------------------------------------------------------------------- #
 # Set up global variables ####
@@ -39,7 +40,7 @@ predator <- "arrowtooth_flounder_adult"
 
 scenarios <- list(
   null_F5         = scene_bioen_best,
-  persist_F5      = scene_gfdl_persist,
+  #persist_F5      = scene_gfdl_persist,
   #bioen             = scene_bioen,
   ssp126_F5          = scene_gfdl_126,
   ssp245_F5          = scene_gfdl_245,

@@ -123,7 +123,7 @@ all_model_data <- do.call(rbind, lapply(names(all_model_lists), function(scenari
 # ---------------------------------------------------------------------------- #
 # 4. Export ####
 # ---------------------------------------------------------------------------- #
-write.csv(all_model_data, "results/topic2_all_model_data.csv", row.names = FALSE)
+#write.csv(all_model_data, "results/topic2_all_model_data_v2.csv", row.names = FALSE)
 
 # ---------------------------------------------------------------------------- #
 # 5. Sanity check plot  ####
