@@ -76,11 +76,11 @@ print(summary(compare_df[, c("Fopt_Simultaneous", "F40_ABC","F40_ABC_Grid", "Abs
 # ---------------------------------------------------------------------------- #
 # 3. Diagnostic Plots ####
 # ---------------------------------------------------------------------------- #
-
+Fcomp_final <- rownames_to_column(Fcomp_final, var = "Species")
 ## Plot 1: 1-to-1 Scatter Plot
 # Shows how closely the two methods align overall.
 # Deviations from the dashed line indicate ecological trade-offs captured by the simultaneous method.
-p1a <- ggplot(Fcomp, aes(x = F40_ABC, y = F40_optim)) +
+p1a <- ggplot(Fcomp_final, aes(x = F40_ABC, y = F40_optim)) +
   geom_abline(
     slope = 1,
     intercept = 0,
@@ -114,7 +114,7 @@ ggsave(
   bg = "white"
 )
 
-p1b <- ggplot(compare_df, aes(x = F40_ABC, y = Fopt_Simultaneous)) +
+p1b <- ggplot(Fcomp_final, aes(x = F40_ABC, y = F40_grid)) +
   geom_abline(
     slope = 1,
     intercept = 0,
@@ -128,9 +128,9 @@ p1b <- ggplot(compare_df, aes(x = F40_ABC, y = Fopt_Simultaneous)) +
   ggrepel::geom_text_repel(aes(label = Species), size = 3, max.overlaps = 15) +
   labs(
     title = "Comparison of Target F Methodologies",
-    subtitle = "Sequential (optimize) vs Simultaneous (optim)",
+    subtitle = "Sequential (optimize) vs Grid search",
     x = "Sequential 1D F40 (optimize)",
-    y = "simultaneous F40 (optim)"
+    y = "Grid F40 "
   ) +
   theme_minimal() +
   coord_fixed(
@@ -141,7 +141,7 @@ p1b <- ggplot(compare_df, aes(x = F40_ABC, y = Fopt_Simultaneous)) +
   ) #max(compare_df$F40_ABC, compare_df$Fopt_Simultaneous)))
 
 ggsave(
-  file.path(plot_dir, "Diag1_1to1_Scatter_1b.png"),
+  file.path(plot_dir, "Diag1_1to1_Scatter_1b_20261215.png"),
   plot = p1b,
   width = 8,
   height = 8,

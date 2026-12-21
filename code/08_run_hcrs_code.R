@@ -248,6 +248,7 @@ plot_species <- c(
 # Keep SSB for ssb_stocks and Total_Biomass for all other species
 assessed_summary <- rep_summary |>
   filter(
+    HCR == "HCR1b",
     Species %in% plot_species,
     (Species %in% ssb_stocks & Metric == "SSB") |
       (!(Species %in% ssb_stocks) & Metric == "Total_Biomass")
@@ -268,8 +269,8 @@ plot_targets <- tibble(
 for (ref in names(all_sets)) {
   p_data <- assessed_summary |> filter(RefSet == ref)
   
-  hcr_plot <- ggplot(p_data, aes(x = Year, y = mean_val, color = HCR,
-                                 fill = HCR, linetype = SSP)) +
+  hcr_plot <- ggplot(p_data, aes(x = Year, y = mean_val, color = SSP,
+                                 fill = SSP))+#, linetype = SSP)) +
     geom_ribbon(aes(ymin = mean_val - sd_val, ymax = mean_val + sd_val,
                     group = interaction(HCR, SSP)),
                 alpha = 0.15, color = NA) +
@@ -306,7 +307,7 @@ for (ref in names(all_sets)) {
       legend.box.background = element_rect(fill = "transparent", color = NA)
     )
   
-  plot_path <- file.path(bftarget_dir, paste0("HCRs_", ref, ".png"))
+  plot_path <- file.path(bftarget_dir, paste0("HCR1b", ref, ".png"))
   ggsave(plot_path, plot = hcr_plot, width = 12, height = 10,
          bg = "transparent", dpi = 300)
   message("Saved plot: ", plot_path)

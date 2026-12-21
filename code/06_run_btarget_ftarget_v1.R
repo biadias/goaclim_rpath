@@ -1053,12 +1053,14 @@ message(
 
 Fcomp_final <- data.frame(
   F_meanlast  = F_meanlast[managed_sp_list],
-  Ftarg_persist   = Ftarg_matrix[, "persist"],
-  F40_Opt     = F40_persist,
+  F40_optim   = Ftarg_matrix[, "F40"],
+  F35_optim   = Ftarg_matrix[, "F35"],
+  F50_optim   = Ftarg_matrix[, "F50"],
+  F40_ABC     = F40_persist,
+  F35_OFL     = F35_persist,
+  F50_Seq     = F50_persist,
   F40_Grid    = F40_grid,
-  F35_Opt     = F35_persist,
   F35_Grid    = F35_grid,
-  F50_Opt     = F50_persist,
   F50_Grid    = F50_grid
 )
 
@@ -1067,7 +1069,7 @@ print(round(Fcomp_final, 4))
 
 write.csv(
   Fcomp_final,
-  file = file.path(bftarget_dir, "Fcomp_final_20260909.csv"),
+  file = file.path(bftarget_dir, "Fcomp_final_20261215.csv"),
   row.names = TRUE
 )
 
