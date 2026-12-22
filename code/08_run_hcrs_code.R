@@ -3,6 +3,7 @@
 # AFFILIATIONS: CICOES University of Washington
 # E-MAIL OF CORRESPONDENCE AUTHOR: bia.dias@noaa.gov
 # DATE: 08 July 2026
+# UPDATED: 22 December 2026
 #
 # Script to run HCRs function deterministic run 
 # 
@@ -220,6 +221,28 @@ rep_summary <- imap_dfr(all_sets, \(set_list, ref) {
 summary_path <- file.path(bftarget_dir, "hcr0_1a_1b_100seeds_fopt_vs_tier3_summary.csv")
 write.csv(rep_summary, summary_path, row.names = FALSE)
 message("Saved summary: ", summary_path)
+
+# ---------------------------------------------------------------------------- #
+#  Wide files (seed means), same layout as the old hcr_sim_output_wide 
+#  1) One row per Year x SSP x HCR x Metric, one column per species.
+#  2) One file per RefSet (Fopt / Tier3); used by 09_summarize_catch_oy.R
+# ---------------------------------------------------------------------------- #
+write_wide_output <- function(summary_df, out_dir = bftarget_dir,
+                              date_tag = format(Sys.Date(), "%Y%m%d")) {
+  for (ref in unique(summary_df$RefSet)) {
+    wide <- summary_df |>
+      filter(RefSet == ref) |>
+      select(SSP, HCR, Metric, Year, Species, mean_val) |>
+      pivot_wider(names_from = Species, values_from = mean_val) |>
+      arrange(match(SSP, ssps), HCR, match(Metric, c("Total_Biomass", "SSB", "Catch")), Year) |>
+      relocate(Year, SSP, HCR, Metric, .after = last_col())
+    
+    out_path <- file.path(out_dir, sprintf("hcr_sim_output_wide_%s_%s.csv", ref, date_tag))
+    write.csv(wide, out_path, row.names = FALSE)
+    message("Saved wide output: ", out_path)
+  }
+}
+write_wide_output(rep_summary)
 
 # ---------------------------------------------------------------------------- #
 # 2. Plot (one figure per RefSet: Fopt and Tier3) ####
