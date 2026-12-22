@@ -30,7 +30,7 @@ mk_scene <- function(ssp) {
 run_hcr1 <- function(scene, seed) {
   invisible(capture.output(
     sim <- a3_hcr_clim_sim(ssps = "x", scene = scene, target_F = F_meanlast,
-                           target_B = target_bio, cap = FALSE, hcr = 1, seed = seed)
+                           target_B = target_bio, cap = FALSE, hcr = "1b", seed = seed)
   ))
   sim$sim_out
 }
